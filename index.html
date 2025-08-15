@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Science Quiz Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        :root {
+            --primary-color: #6a11cb;
+            --secondary-color: #2575fc;
+            --correct-color: #4CAF50;
+            --incorrect-color: #F44336;
+            --background-start: #ff7e5f;
+            --background-end: #feb47b;
+            --button-bg: rgba(255, 255, 255, 0.2);
+            --button-hover: rgba(255, 255, 255, 0.4);
+            --text-color: #ffffff;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: linear-gradient(to top, var(--background-start), var(--background-end));
+            color: var(--text-color);
+            transition: background 0.5s ease-in-out;
+            text-align: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            background-color: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .welcome-screen, .game-screen, .results-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        p {
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .btn-group, .answers-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: var(--button-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .correct {
+            background-color: var(--correct-color);
+            color: white;
+            animation: pulse 0.5s forwards;
+            pointer-events: none;
+        }
+
+        .incorrect {
+            background-color: var(--incorrect-color);
+            color: white;
+            animation: shake 0.5s forwards;
+            pointer-events: none;
+        }
+
+        .question-box {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .score-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            padding: 10px 0;
+        }
+
+        .results-box h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .loading-text {
+            display: none;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--text-color);
+            animation: fadeIn 1s infinite;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+            .question-box {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="welcome-screen" class="welcome-screen">
+        <h1>Science Quiz Challenge!</h1>
+        <p>Choose your difficulty level to begin your science adventure. Are you ready?</p>
+        <div class="btn-group">
+            <button id="easy-btn">Easy (6th-8th Grade)</button>
+            <button id="medium-btn">Medium (9th-10th Grade)</button>
+            <button id="hard-btn">Hard (11th-12th Grade)</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="game-screen" style="display: none;">
+        <div class="score-box">
+            <span>Score: <span id="score-display">0</span></span>
+            <span>Question <span id="current-question-num">1</span> of <span id="total-questions">10</span></span>
+        </div>
+        <div id="question-box" class="question-box"></div>
+        <div id="answers-group" class="answers-group"></div>
+        <div id="message-box" class="message-box"></div>
+        <div id="loading-text" class="loading-text">Loading next question...</div>
+    </div>
+
+    <div id="results-screen" class="results-screen" style="display: none;">
+        <div class="results-box">
+            <h2>Game Over!</h2>
+            <p>You answered all the questions.</p>
+            <h3>Your Final Score: <span id="final-score">0</span></h3>
+            <p id="results-message"></p>
+        </div>
+        <button id="play-again-btn">Play Again</button>
+    </div>
+</div>
+
+<script>
+    // --- Global Variables and DOM Elements ---
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultsScreen = document.getElementById('results-screen');
+    const easyBtn = document.getElementById('easy-btn');
+    const mediumBtn = document.getElementById('medium-btn');
+    const hardBtn = document.getElementById('hard-btn');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const questionBox = document.getElementById('question-box');
+    const answersGroup = document.getElementById('answers-group');
+    const scoreDisplay = document.getElementById('score-display');
+    const currentQuestionNum = document.getElementById('current-question-num');
+    const totalQuestions = document.getElementById('total-questions');
+    const finalScoreDisplay = document.getElementById('final-score');
+    const resultsMessage = document.getElementById('results-message');
+    const loadingText = document.getElementById('loading-text');
+    const messageBox = document.getElementById('message-box');
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    const TOTAL_QUESTIONS = 10;
+    
+    // --- Sound Effects using Tone.js ---
+    const correctSynth = new Tone.Synth({
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.05, decay: 0.2, sustain: 0.1, release: 0.3 }
+    }).toDestination();
+    const incorrectSynth = new Tone.Synth({
+        oscillator: { type: "sawtooth" },
+        envelope: { attack: 0.05, decay: 0.2, sustain: 0.1, release: 0.3 }
+    }).toDestination();
+    
+    // --- Quiz Questions Data Bank ---
+    const questionData = {
+        easy: [
+            { question: "What is the largest organ in the human body?", answers: ["Heart", "Lungs", "Brain", "Skin"], correct: "Skin" },
+            { question: "Which planet is known as the 'Red Planet'?", answers: ["Mars", "Jupiter", "Saturn", "Venus"], correct: "Mars" },
+            { question: "What is the process by which plants make their food?", answers: ["Respiration", "Photosynthesis", "Digestion", "Transpiration"], correct: "Photosynthesis" },
+            { question: "What is the chemical symbol for water?", answers: ["H2O", "CO2", "O2", "NaCl"], correct: "H2O" },
+            { question: "What force pulls objects towards the center of the Earth?", answers: ["Friction", "Gravity", "Magnetism", "Air resistance"], correct: "Gravity" },
+            { question: "Which animal is the fastest land animal?", answers: ["Lion", "Cheetah", "Tiger", "Gazelle"], correct: "Cheetah" },
+            { question: "What is the main source of energy for the Earth?", answers: ["Moon", "Volcanoes", "Sun", "Wind"], correct: "Sun" },
+            { question: "What are the three states of matter?", answers: ["Solid, Liquid, Gas", "Hot, Cold, Warm", "Heavy, Light, Medium", "Up, Down, Side"], correct: "Solid, Liquid, Gas" },
+            { question: "Which part of the cell is the 'powerhouse'?", answers: ["Nucleus", "Mitochondria", "Cytoplasm", "Cell membrane"], correct: "Mitochondria" },
+            { question: "What is the boiling point of water in Celsius?", answers: ["0°C", "50°C", "100°C", "212°C"], correct: "100°C" },
+            { question: "What is the name of a person who studies stars and planets?", answers: ["Biologist", "Geologist", "Astronomer", "Chemist"], correct: "Astronomer" },
+            { question: "What gas do plants absorb from the atmosphere?", answers: ["Oxygen", "Nitrogen", "Hydrogen", "Carbon Dioxide"], correct: "Carbon Dioxide" }
+        ],
+        medium: [
+            { question: "What is the atomic number of Carbon?", answers: ["6", "12", "14", "16"], correct: "6" },
+            { question: "Which of Newton's laws of motion states that for every action, there is an equal and opposite reaction?", answers: ["First Law", "Second Law", "Third Law", "Law of Gravity"], correct: "Third Law" },
+            { question: "What is the main function of red blood cells?", answers: ["Fight infection", "Carry oxygen", "Clot blood", "Generate energy"], correct: "Carry oxygen" },
+            { question: "What is the smallest unit of an element?", answers: ["Molecule", "Proton", "Atom", "Cell"], correct: "Atom" },
+            { question: "What is the speed of light in a vacuum?", answers: ["300,000 km/s", "150,000 km/s", "500,000 km/s", "1,000,000 km/s"], correct: "300,000 km/s" },
+            { question: "What type of energy is stored in a battery?", answers: ["Kinetic", "Thermal", "Chemical", "Potential"], correct: "Chemical" },
+            { question: "What is the powerhouse of the cell?", answers: ["Nucleus", "Mitochondria", "Ribosome", "Endoplasmic Reticulum"], correct: "Mitochondria" },
+            { question: "What is the process of a liquid turning into a gas called?", answers: ["Melting", "Condensation", "Evaporation", "Sublimation"], correct: "Evaporation" },
+            { question: "What is the pH of a neutral substance?", answers: ["0", "7", "14", "1"], correct: "7" },
+            { question: "What is the chemical formula for table salt?", answers: ["KCl", "NaOH", "HCL", "NaCl"], correct: "NaCl" },
+            { question: "Which force holds the planets in orbit around the sun?", answers: ["Friction", "Magnetism", "Gravity", "Electromagnetism"], correct: "Gravity" },
+            { question: "What is the primary gas found in Earth's atmosphere?", answers: ["Oxygen", "Carbon Dioxide", "Argon", "Nitrogen"], correct: "Nitrogen" }
+        ],
+        hard: [
+            { question: "What is the process of generating electricity from a magnetic field?", answers: ["Electrolysis", "Electromagnetism", "Electrodynamics", "Electromagnetic Induction"], correct: "Electromagnetic Induction" },
+            { question: "What is the SI unit of electric resistance?", answers: ["Ampere", "Volt", "Ohm", "Watt"], correct: "Ohm" },
+            { question: "What is the chemical formula of sulfuric acid?", answers: ["H2SO4", "HCl", "HNO3", "H2CO3"], correct: "H2SO4" },
+            { question: "In cellular respiration, what is the net production of ATP molecules from one glucose molecule?", answers: ["2 ATP", "16 ATP", "38 ATP", "10 ATP"], correct: "38 ATP" },
+            { question: "What is the Heisenberg Uncertainty Principle?", answers: ["It's impossible to know a particle's position and momentum simultaneously with perfect accuracy", "Energy cannot be created or destroyed", "The speed of light is constant for all observers", "E=mc^2"], correct: "It's impossible to know a particle's position and momentum simultaneously with perfect accuracy" },
+            { question: "What is the process by which a cell divides into two identical daughter cells?", answers: ["Meiosis", "Mitosis", "Photosynthesis", "Diffusion"], correct: "Mitosis" },
+            { question: "What type of star is our Sun?", answers: ["Red Giant", "White Dwarf", "Main-sequence star", "Neutron Star"], correct: "Main-sequence star" },
+            { question: "What is the smallest particle of an element that retains its chemical properties?", answers: ["Proton", "Neutron", "Electron", "Atom"], correct: "Atom" },
+            { question: "What is the name of the process by which a solid turns directly into a gas?", answers: ["Evaporation", "Condensation", "Sublimation", "Deposition"], correct: "Sublimation" },
+            { question: "What is the approximate mass of an electron?", answers: ["1.67 x 10^-27 kg", "9.11 x 10^-31 kg", "1.67 x 10^-24 g", "9.11 x 10^-28 g"], correct: "9.11 x 10^-31 kg" },
+            { question: "What is the name of the theory that describes the origin of the universe?", answers: ["Panspermia", "Big Bang Theory", "Steady State Theory", "Inflationary Theory"], correct: "Big Bang Theory" },
+            { question: "What type of bond forms between two non-metal atoms?", answers: ["Ionic", "Metallic", "Hydrogen", "Covalent"], correct: "Covalent" }
+        ]
+    };
+
+    // --- Utility Functions ---
+    // Simple shuffle function to randomize array elements
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+    
+    // --- Game Logic Functions ---
+    function startGame(difficulty) {
+        // Get questions for the chosen difficulty and shuffle them
+        const allQuestions = questionData[difficulty];
+        shuffle(allQuestions);
+        currentQuestions = allQuestions.slice(0, TOTAL_QUESTIONS);
+
+        score = 0;
+        currentQuestionIndex = 0;
+        
+        // Hide welcome, show game
+        welcomeScreen.style.display = 'none';
+        resultsScreen.style.display = 'none';
+        gameScreen.style.display = 'flex';
+        
+        // Update total questions display
+        totalQuestions.textContent = TOTAL_QUESTIONS;
+
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+            endGame();
+            return;
+        }
+
+        const questionData = currentQuestions[currentQuestionIndex];
+        const { question, answers, correct } = questionData;
+
+        // Reset display
+        questionBox.innerHTML = question;
+        answersGroup.innerHTML = '';
+        messageBox.innerHTML = '';
+        
+        // Shuffle the answers before displaying
+        const shuffledAnswers = shuffle([...answers]);
+
+        shuffledAnswers.forEach(answer => {
+            const button = document.createElement('button');
+            button.textContent = answer;
+            button.addEventListener('click', () => checkAnswer(button, answer, correct));
+            answersGroup.appendChild(button);
+        });
+
+        // Update question number display
+        currentQuestionNum.textContent = currentQuestionIndex + 1;
+    }
+
+    function checkAnswer(selectedButton, selectedAnswer, correctAnswer) {
+        // Disable all buttons to prevent multiple clicks
+        Array.from(answersGroup.children).forEach(btn => {
+            btn.disabled = true;
+            btn.style.cursor = 'default';
+        });
+
+        if (selectedAnswer === correctAnswer) {
+            score++;
+            scoreDisplay.textContent = score;
+            selectedButton.classList.add('correct');
+            messageBox.innerHTML = '✨ Correct! ✨';
+            correctSynth.triggerAttackRelease("C4", "8n");
+        } else {
+            selectedButton.classList.add('incorrect');
+            messageBox.innerHTML = '😔 Incorrect.';
+            incorrectSynth.triggerAttackRelease("C3", "8n");
+            
+            // Highlight the correct answer
+            Array.from(answersGroup.children).forEach(btn => {
+                if (btn.textContent === correctAnswer) {
+                    btn.classList.add('correct');
+                }
+            });
+        }
+        
+        // Show loading text before moving to the next question
+        loadingText.style.display = 'block';
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            loadingText.style.display = 'none';
+            loadQuestion();
+        }, 2000); // 2-second delay
+    }
+
+    function endGame() {
+        // Hide game, show results
+        gameScreen.style.display = 'none';
+        resultsScreen.style.display = 'flex';
+        
+        // Update final score
+        finalScoreDisplay.textContent = `${score} / ${TOTAL_QUESTIONS}`;
+
+        // Provide a custom message based on the score
+        if (score >= TOTAL_QUESTIONS * 0.9) {
+            resultsMessage.textContent = "🥳 Excellent work! You are a science master!";
+        } else if (score >= TOTAL_QUESTIONS * 0.7) {
+            resultsMessage.textContent = "👍 Great job! You have a solid understanding of science.";
+        } else if (score >= TOTAL_QUESTIONS * 0.5) {
+            resultsMessage.textContent = "💡 Good effort! Keep studying to improve your score.";
+        } else {
+            resultsMessage.textContent = "🤔 You can do better! Time to hit the books!";
+        }
+    }
+
+    function resetGame() {
+        // Hide results, show welcome
+        resultsScreen.style.display = 'none';
+        welcomeScreen.style.display = 'flex';
+        
+        // Reset score display
+        scoreDisplay.textContent = 0;
+    }
+    
+    // --- Event Listeners ---
+    easyBtn.addEventListener('click', () => startGame('easy'));
+    mediumBtn.addEventListener('click', () => startGame('medium'));
+    hardBtn.addEventListener('click', () => startGame('hard'));
+    playAgainBtn.addEventListener('click', resetGame);
+
+</script>
+</body>
+</html>
